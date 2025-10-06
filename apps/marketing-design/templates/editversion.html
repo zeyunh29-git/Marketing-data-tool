@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>{% if version.version_id %}Edit{% else %}Add{% endif %} Version</h2>
+    <form id="editVersionForm">
+        <input type="hidden" id="version_id" name="version_id" value="{{ version.version_id }}">
+        <input type="hidden" id="event_name" name="event_name" value="{{ version.event_name }}">
+        
+        <div class="form-group">
+            <label for="reportmethod">Report Method</label>
+            <select class="form-control" id="reportmethod" name="reportmethod" required>
+                <option value="">Select a report method</option>
+                {% for method in report_methods %}
+                <option value="{{ method }}" {% if method == version.reportmethod %}selected{% endif %}>{{ method }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="tablename">Table Name</label>
+            <input type="text" class="form-control" id="tablename" name="tablename" value="{{ version.tablename }}">
+        </div>
+
+        <div class="form-group">
+            <label for="tags">Tags</label>
+            <input type="text" class="form-control" id="tags" name="tags" value="{{ version.tags }}">
+        </div>
+
+        <div class="form-group">
+            <label for="criteriacolumn">Criteria Column</label>
+            <select class="form-control" id="criteriacolumn" name="criteriacolumn" required>
+                <option value="">Select a column</option>
+                {% if version.criteriacolumn %}
+                <option value="{{ version.criteriacolumn }}" selected>{{ version.criteriacolumn }}</option>
+                {% endif %}
+                {% for column in available_columns %}
+                    {% if column != version.criteriacolumn %}
+                    <option value="{{ column }}">{{ column }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="data_type">Data Type</label>
+            <select class="form-control" id="data_type" name="data_type" required>
+                <option value="">Select a data type</option>
+                {% for data_type in allowed_data_types %}
+                <option value="{{ data_type }}" {% if data_type == version.data_type %}selected{% endif %}>{{ data_type }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="operator">Operator</label>
+            <select class="form-control" id="operator" name="operator" required>
+                <option value="">Select an operator</option>
+                {% for op in operators %}
+                <option value="{{ op }}" {% if version.operator == op %}selected{% endif %}>{{ op }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="start">Start Value</label>
+            <input type="text" class="form-control" id="start" name="start" value="{{ version.start }}">
+        </div>
+
+        <div class="form-group">
+            <label for="end">End Value</label>
+            <input type="text" class="form-control" id="end" name="end" value="{{ version.end }}">
+        </div>
+
+        <div class="form-group">
+            <label for="comments">Comments</label>
+            <textarea class="form-control" id="comments" name="comments" rows="3">{{ version.comments }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label for="campaign_id">Campaign ID</label>
+            <input type="text" class="form-control" id="campaign_id" name="campaign_id" value="{{ version.campaign_id }}">
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-secondary" onclick="window.close()">Cancel</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const criteriacolumnSelect = document.getElementById('criteriacolumn');
+    const dataTypeSelect = document.getElementById('data_type');
+    const operatorSelect = document.getElementById('operator');
+    let originalColumn = criteriacolumnSelect.value;
+
+    // Update data type when criteriacolumn changes
+    criteriacolumnSelect.addEventListener('change', function() {
+        const selectedColumn = this.value;
+        if (selectedColumn && selectedColumn !== originalColumn) {
+            fetch(`/api/column_metadata/${selectedColumn}`)
+                .then(response => response.json())
+                .then(data => {
+                    // Only set the data type if it's in our allowed list
+                    if (data.data_type && ['varchar', 'varchar__in', 'int', 'decimal(18,2)'].includes(data.data_type)) {
+                        dataTypeSelect.value = data.data_type;
+                    }
+                    if (data.default_operator) {
+                        operatorSelect.value = data.default_operator;
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+    });
+
+    // Form submission
+    document.getElementById('editVersionForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData.entries());
+        
+        // Get the new event name from the parent window if available
+        if (window.opener && !window.opener.closed) {
+            const newEventNameInput = window.opener.document.getElementById('new_event_name');
+            if (newEventNameInput && newEventNameInput.value) {
+                data.event_name = newEventNameInput.value;
+            }
+        }
+        
+        console.log('Submitting version data:', data);  // Debug log
+        
+        fetch('/update_version', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => {
+            if (!response.ok) {
+                // Try to get text from the response, then throw an error with it
+                return response.text().then(text => {
+                    throw new Error(text || `Request failed with status ${response.status}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            if (data.success) {
+                // The parent window MUST have a function called `updateVersionFromPopup`
+                if (window.opener && !window.opener.closed && typeof window.opener.updateVersionFromPopup === 'function') {
+                    window.opener.updateVersionFromPopup(data.version);
+                }
+                window.close();
+            } else {
+                alert('Error updating version: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            // Check if error.message is the JSON stringified error from the server
+            try {
+                const errorObj = JSON.parse(error.message);
+                alert('Error updating version: ' + (errorObj.message || 'An unknown error occurred.'));
+            } catch (e) {
+                alert('Error updating version: ' + error.message);
+            }
+        });
+    });
+
+    function createVersionHTML(version) {
+        return `
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <strong>Report Method:</strong> ${version.reportmethod}<br>
+                    <strong>Table Name:</strong> ${version.tablename}<br>
+                    <strong>Tags:</strong> ${version.tags}<br>
+                    <strong>Criteria Column:</strong> ${version.criteriacolumn}<br>
+                    <strong>Data Type:</strong> ${version.data_type}<br>
+                    <strong>Operator:</strong> ${version.operator}<br>
+                    <strong>Start:</strong> ${version.start}<br>
+                    <strong>End:</strong> ${version.end}<br>
+                    <strong>Comments:</strong> ${version.comments}<br>
+                    <strong>Campaign ID:</strong> ${version.campaign_id}
+                </div>
+                <div>
+                    <button type="button" class="btn btn-sm btn-info" onclick="editVersion('${version.version_id}')">Edit</button>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="deleteVersion('${version.version_id}')">Delete</button>
+                </div>
+            </div>
+        `;
+    }
+});
+</script>
+{% endblock %} 

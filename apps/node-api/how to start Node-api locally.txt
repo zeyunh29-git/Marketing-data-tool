@@ -1,0 +1,11 @@
+cd apps/node-api
+npm install
+# create .env same as above, but PY_EXEC_URL=http://localhost:8000
+npm run dev
+
+
+python - << 'PY'
+import bcrypt
+pwd = "password".encode()  # change if you like
+print(bcrypt.hashpw(pwd, bcrypt.gensalt()).decode())
+PY

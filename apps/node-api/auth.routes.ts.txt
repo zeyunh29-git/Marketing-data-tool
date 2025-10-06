@@ -1,0 +1,40 @@
+import { Router } from "express";
+import sql from "mssql";  // assuming you're using mssql driver
+
+const router = Router();
+
+router.post("/login", async (req, res) => {
+  const { username, password } = req.body;
+
+  try {
+    const pool = await sql.connect(process.env.DB_CONN_STRING!);
+
+    const result = await pool
+      .request()
+      .input("username", sql.NVarChar, username)
+      .query("SELECT user_id, username, password_hash, role FROM dbo.users WHERE username = @username");
+
+    if (result.recordset.length === 0) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+
+    const user = result.recordset[0];
+
+    // 🔑 For now, compare plain text. Later use bcrypt.compare()
+    if (password !== user.password_hash) {
+      return res.status(401).json({ error: "Invalid credentials" });
+    }
+
+    // TODO: issue JWT
+    return res.json({ 
+      message: "Login successful",
+      user: { id: user.user_id, username: user.username, role: user.role }
+    });
+
+  } catch (err) {
+    console.error("Login error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;

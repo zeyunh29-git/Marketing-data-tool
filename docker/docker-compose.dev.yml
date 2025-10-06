@@ -1,0 +1,17 @@
+version: '3.9'
+services:
+  node-api:
+    build: ./../apps/node-api
+    ports:
+      - "8080:8080"
+  py-exec:
+    build: ./../apps/py-exec
+    ports:
+      - "8000:8000"
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    environment:
+      SA_PASSWORD: "YourStrong!Passw0rd"
+      ACCEPT_EULA: "Y"
+    ports:
+      - "1433:1433"

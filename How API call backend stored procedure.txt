@@ -1,0 +1,23 @@
+User clicks button in EventDetailPage
+    ↓
+execute("invite"|"reminder"|"reminder_simple")
+    ↓
+api.executeEvent(eventId, {kind: "..."})
+    ↓
+POST /api/events/{eventId}/execute
+    ↓
+Node.js API → Python FastAPI
+    ↓
+Python FastAPI:
+    1. Gets event_name from event_Id
+    2. Creates run record in MKT.marketing_run
+    3. Calls appropriate stored procedure:
+       - MKT.sp_process_marketing_event_invite
+       - MKT.sp_process_marketing_event_reminder  
+       - MKT.sp_process_marketing_event_reminder_simple
+    4. Updates run status to 'Succeeded'
+    5. Returns run_id
+    ↓
+Frontend receives run_id and shows "View Run" link
+    ↓
+Click "View Run" → /runs/{runId} → RunDetailPage

@@ -1,0 +1,869 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>Clone Event</h2>
+    <form id="cloneForm">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Event Details</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="new_event_name">Event Name</label>
+                            <input type="text" class="form-control" id="new_event_name" name="new_event_name" value="{{ event.event_name }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="event_category">Category</label>
+                            <input type="text" class="form-control" id="event_category" name="event_category" value="{{ event.event_category }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="email_date">Email Date</label>
+                            <input type="date" class="form-control" id="email_date" name="email_date" value="{{ event.email_date }}" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="event_startdate">Start Date</label>
+                            <input type="datetime-local" class="form-control" id="event_startdate" name="event_startdate" value="{{ event.event_startdate }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="event_enddate">End Date</label>
+                            <input type="datetime-local" class="form-control" id="event_enddate" name="event_enddate" value="{{ event.event_enddate }}" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="owner">Owner</label>
+                            <input type="text" class="form-control" id="owner" name="owner" value="{{ event.owner }}" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="comments">Comments</label>
+                    <textarea class="form-control" id="comments" name="comments" rows="3">{{ event.comments }}</textarea>
+                </div>
+            </div>
+        </div>
+
+        <!-- Criteria Section -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Criteria</h5>
+                <button type="button" class="btn btn-primary btn-sm" onclick="addCriteria()">Add Criteria</button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover table-sm">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width: 5%;">#</th>
+                                <th>Type</th>
+                                <th>Column</th>
+                                <th>Data Type</th>
+                                <th>Operator</th>
+                                <th>Value</th>
+                                <th>Comments</th>
+                                <th style="width: 10%;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="criteriaTableBody">
+                            <!-- Criteria rows will be rendered here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noCriteriaMessage" class="text-muted" style="display: none;">No criteria added yet.</div>
+            </div>
+        </div>
+
+        <!-- Versions Section -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0">Versions</h5>
+                <button type="button" class="btn btn-primary btn-sm" onclick="addVersion()">Add Version</button>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover table-sm">
+                        <thead class="thead-light">
+                            <tr>
+                                <th style="width: 5%;">#</th>
+                                <th>Report Method</th>
+                                <th>Table Name</th>
+                                <th>Tags</th>
+                                <th>Column</th>
+                                <th>Data Type</th>
+                                <th>Operator</th>
+                                <th>Value</th>
+                                <th>Campaign ID</th>
+                                <th>Comments</th>
+                                <th style="width: 10%;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="versionTableBody">
+                            <!-- Version rows will be rendered here -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="noVersionMessage" class="text-muted" style="display: none;">No versions added yet.</div>
+            </div>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="saveChanges()">Save Changes</button>
+    </form>
+</div>
+
+<!-- Add Criteria Modal -->
+<div class="modal fade" id="criteriaModal" tabindex="-1" aria-labelledby="criteriaModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="criteriaModalLabel">Add New Criteria</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="criteriaForm">
+                    <input type="hidden" id="criteria_id" name="criteria_id" value="">
+                    <div class="mb-3">
+                        <label for="criteriaType" class="form-label">Criteria Type</label>
+                        <select class="form-control" id="criteriaType" name="criteriatype" required>
+                            <option value="">Select a type</option>
+                            <option value="Exclusion">Exclusion</option>
+                            <option value="Standard">Standard</option>
+                            <option value="Option">Option</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="criteriaColumn" class="form-label">Column</label>
+                        <select class="form-control" id="criteriaColumn" name="criteriacolumn" required>
+                            <option value="">Select a column</option>
+                            {% for column in criteria_columns %}
+                            <option value="{{ column }}">{{ column }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="criteriaDataType" class="form-label">Data Type</label>
+                        <select class="form-control" id="criteriaDataType" name="data_type" required>
+                            <option value="">Select a data type</option>
+                            {% for data_type in allowed_data_types %}
+                            <option value="{{ data_type }}">{{ data_type }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="criteriaOperator" class="form-label">Operator</label>
+                        <select class="form-control" id="criteriaOperator" name="operator" required>
+                            <option value="">Select an operator</option>
+                            {% for op in operators %}
+                            <option value="{{ op }}">{{ op }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="criteriaStart" class="form-label">Start Value</label>
+                        <input type="text" class="form-control" id="criteriaStart" name="start">
+                    </div>
+                    <div class="mb-3">
+                        <label for="criteriaEnd" class="form-label">End Value</label>
+                        <input type="text" class="form-control" id="criteriaEnd" name="end">
+                    </div>
+                    <div class="mb-3">
+                        <label for="criteriaComments" class="form-label">Comments</label>
+                        <textarea class="form-control" id="criteriaComments" name="comments" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveCriteria()">Save Criteria</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Version Modal -->
+<div class="modal fade" id="versionModal" tabindex="-1" aria-labelledby="versionModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="versionModalLabel">Add New Version</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="versionForm">
+                    <input type="hidden" id="version_id" name="version_id" value="">
+                    <div class="mb-3">
+                        <label for="reportMethod" class="form-label">Report Method</label>
+                        <input type="text" class="form-control" id="reportMethod" name="reportmethod" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="tableName" class="form-label">Table Name</label>
+                        <input type="text" class="form-control" id="tableName" name="tablename" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="versionTags" class="form-label">Tags</label>
+                        <input type="text" class="form-control" id="versionTags" name="tags">
+                    </div>
+                    <div class="mb-3">
+                        <label for="versionCriteriaColumn" class="form-label">Criteria Column</label>
+                        <select class="form-control" id="versionCriteriaColumn" name="criteriacolumn" required>
+                            <option value="">Select a column</option>
+                            {% for column in version_columns %}
+                            <option value="{{ column }}">{{ column }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="versionDataType" class="form-label">Data Type</label>
+                        <input type="text" class="form-control" id="versionDataType" name="data_type" readonly>
+                    </div>
+                    <div class="mb-3">
+                        <label for="versionOperator" class="form-label">Operator</label>
+                        <select class="form-control" id="versionOperator" name="operator" required>
+                            <option value="">Select an operator</option>
+                            {% for op in operators %}
+                            <option value="{{ op }}">{{ op }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="versionStart" class="form-label">Start Value</label>
+                        <input type="text" class="form-control" id="versionStart" name="start">
+                    </div>
+                    <div class="mb-3">
+                        <label for="versionEnd" class="form-label">End Value</label>
+                        <input type="text" class="form-control" id="versionEnd" name="end">
+                    </div>
+                    <div class="mb-3">
+                        <label for="versionComments" class="form-label">Comments</label>
+                        <textarea class="form-control" id="versionComments" name="comments" rows="3"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="versionCampaignId" class="form-label">Campaign ID</label>
+                        <input type="text" class="form-control" id="versionCampaignId" name="campaign_id">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="saveVersion()">Save Version</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Export Modal -->
+<div class="modal fade" id="exportModal" tabindex="-1" aria-labelledby="exportModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="exportModalLabel">Export Event</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="exportForm">
+                    <div class="mb-3">
+                        <label for="exportEventName" class="form-label">Event Name</label>
+                        <input type="text" class="form-control" id="exportEventName" value="{{ event.event_name }}">
+                        <div class="form-text">Enter a new name for the exported event or keep the current name.</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="includeCriteria" checked>
+                            <label class="form-check-label" for="includeCriteria">
+                                Include Criteria
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="includeVersions" checked>
+                            <label class="form-check-label" for="includeVersions">
+                                Include Versions
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="exportEvent()">Export</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Success Modal for Export -->
+<div class="modal fade" id="successModal" tabindex="-1" aria-labelledby="successModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="successModalLabel">Event Cloned Successfully</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle"></i> The event has been cloned successfully!
+                </div>
+                <p>Would you like to export the cloned event to Excel?</p>
+                <form id="cloneExportForm">
+                    <div class="mb-3">
+                        <label for="cloneExportEventName" class="form-label">Event Name</label>
+                        <input type="text" class="form-control" id="cloneExportEventName">
+                        <div class="form-text">Enter a name for the exported event or keep the cloned name.</div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="cloneIncludeCriteria" checked>
+                            <label class="form-check-label" for="cloneIncludeCriteria">
+                                Include Criteria
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="cloneIncludeVersions" checked>
+                            <label class="form-check-label" for="cloneIncludeVersions">
+                                Include Versions
+                            </label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" onclick="exportClonedEvent()">Export</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add hidden pre tags for initial data -->
+<pre id="initialCriteriaData" style="display:none;">{{ criteria | tojson | safe }}</pre>
+<pre id="initialVersionsData" style="display:none;">{{ versions | tojson | safe }}</pre>
+
+<script>
+    alert("Script loaded!"); // Test to see if script runs
+    let currentEditingCriteriaId = null; // Track which criteria is being edited
+    let currentEditingVersionId = null; // Track which version is being edited
+    
+    // Global arrays to hold criteria and versions data
+    window.eventCriteria = [];
+    window.eventVersions = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize criteria and versions from Flask data on page load
+    try {
+        const initialCriteriaDataElement = document.getElementById('initialCriteriaData');
+        if (initialCriteriaDataElement && initialCriteriaDataElement.textContent) {
+            window.eventCriteria = JSON.parse(initialCriteriaDataElement.textContent);
+            console.log("Loaded criteria:", window.eventCriteria); // Debug log
+        }
+    } catch (e) {
+        console.error("Error parsing initial criteria data:", e);
+        window.eventCriteria = [];
+    }
+
+    try {
+        const initialVersionsDataElement = document.getElementById('initialVersionsData');
+        if (initialVersionsDataElement && initialVersionsDataElement.textContent) {
+            window.eventVersions = JSON.parse(initialVersionsDataElement.textContent);
+            console.log("Loaded versions:", window.eventVersions); // Debug log
+        }
+    } catch (e) {
+        console.error("Error parsing initial versions data:", e);
+        window.eventVersions = [];
+    }
+
+    // Populate criteria columns dropdown
+    fetch('/api/criteria_columns')
+        .then(response => response.json())
+        .then(columns => {
+            const criteriaColumnSelect = document.getElementById('criteriaColumn');
+            if (criteriaColumnSelect) {
+                criteriaColumnSelect.innerHTML = '<option value="">Select Column</option>' +
+                    columns.map(col => `<option value="${col}">${col}</option>`).join('');
+            }
+        })
+        .catch(error => console.error('Error loading criteria columns:', error));
+
+    // Populate version columns dropdown
+    fetch('/api/version_columns')
+        .then(response => response.json())
+        .then(columns => {
+            const versionColumnSelect = document.getElementById('versionCriteriaColumn');
+            if (versionColumnSelect) {
+                versionColumnSelect.innerHTML = '<option value="">Select Column</option>' +
+                    columns.map(col => `<option value="${col}">${col}</option>`).join('');
+            }
+        })
+        .catch(error => console.error('Error loading version columns:', error));
+
+    // Populate operators dropdowns
+    fetch('/api/operators')
+        .then(response => response.json())
+        .then(operators => {
+            const criteriaOperatorSelect = document.getElementById('criteriaOperator');
+            const versionOperatorSelect = document.getElementById('versionOperator');
+            
+            if (criteriaOperatorSelect) {
+                criteriaOperatorSelect.innerHTML = '<option value="">Select Operator</option>' +
+                    operators.map(op => `<option value="${op}">${op}</option>`).join('');
+            }
+            
+            if (versionOperatorSelect) {
+                versionOperatorSelect.innerHTML = '<option value="">Select Operator</option>' +
+                    operators.map(op => `<option value="${op}">${op}</option>`).join('');
+            }
+        })
+        .catch(error => console.error('Error loading operators:', error));
+
+    // Render initial criteria and versions
+    renderCriteriaList();
+    renderVersionList();
+});
+
+function renderCriteriaList() {
+    const criteriaTableBody = document.getElementById('criteriaTableBody');
+    const noCriteriaMessage = document.getElementById('noCriteriaMessage');
+    criteriaTableBody.innerHTML = ''; // Clear existing list
+    if (window.eventCriteria && window.eventCriteria.length > 0) {
+        noCriteriaMessage.style.display = 'none';
+        window.eventCriteria.forEach((criteria, index) => {
+            criteriaTableBody.appendChild(createCriteriaElement(criteria, index));
+        });
+    } else {
+        noCriteriaMessage.style.display = 'block';
+    }
+}
+
+function renderVersionList() {
+    const versionTableBody = document.getElementById('versionTableBody');
+    const noVersionMessage = document.getElementById('noVersionMessage');
+    versionTableBody.innerHTML = ''; // Clear existing list
+    if (window.eventVersions && window.eventVersions.length > 0) {
+        noVersionMessage.style.display = 'none';
+        window.eventVersions.forEach((version, index) => {
+            versionTableBody.appendChild(createVersionElement(version, index));
+        });
+    } else {
+        noVersionMessage.style.display = 'block';
+    }
+}
+
+function saveChanges() {
+    console.log("saveChanges function started"); // Added for debugging
+    const form = document.getElementById('cloneForm');
+    // Collect main event data directly from form inputs
+    const eventData = {
+        event_name: document.getElementById('new_event_name').value,
+        event_category: document.getElementById('event_category').value,
+        email_date: document.getElementById('email_date').value,
+        event_startdate: document.getElementById('event_startdate').value,
+        event_enddate: document.getElementById('event_enddate').value,
+        owner: document.getElementById('owner').value,
+        comments: document.getElementById('comments').value
+    };
+
+    // Existing criteria and versions are now managed in JavaScript arrays
+    const criteriaData = window.eventCriteria || [];
+    const versionData = window.eventVersions || [];
+
+    // Create a new FormData object to send all data
+    const formData = new FormData();
+    formData.append('new_event_name', eventData.event_name);
+    formData.append('event_type', eventData.event_category); // Assuming event_type maps to event_category
+    formData.append('event_description', eventData.comments); // Assuming event_description maps to comments
+    formData.append('email_date', eventData.email_date);
+    formData.append('event_startdate', eventData.event_startdate);
+    formData.append('event_enddate', eventData.event_enddate);
+    formData.append('owner', eventData.owner);
+
+    // Append criteria and versions as JSON strings
+    criteriaData.forEach(criteria => {
+        formData.append('criteria[]', JSON.stringify(criteria));
+    });
+    versionData.forEach(version => {
+        formData.append('versions[]', JSON.stringify(version));
+    });
+    
+    // Show loading state
+    const saveButton = document.querySelector('button[onclick="saveChanges()"]');
+    const originalText = saveButton.innerHTML;
+    saveButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+    saveButton.disabled = true;
+    
+    fetch('/save_clone', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Set the cloned event name in the export form
+            document.getElementById('cloneExportEventName').value = data.event_name;
+            // Show success modal
+            const successModal = new bootstrap.Modal(document.getElementById('successModal'));
+            successModal.show();
+        } else {
+            alert('Failed to save changes: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('An error occurred while saving changes');
+    })
+    .finally(() => {
+        // Reset button state
+        saveButton.innerHTML = originalText;
+        saveButton.disabled = false;
+    });
+}
+
+function saveCriteria() {
+    const form = document.getElementById('criteriaForm');
+    const formData = new FormData(form);
+    const criteriaData = Object.fromEntries(formData.entries());
+
+    // Ensure criteria_id is present, generate if new
+    if (!criteriaData.criteria_id) {
+        criteriaData.criteria_id = crypto.randomUUID();
+    }
+
+    const existingIndex = window.eventCriteria.findIndex(c => c.criteria_id === criteriaData.criteria_id);
+
+    if (existingIndex > -1) {
+        // Update existing criteria
+        window.eventCriteria[existingIndex] = criteriaData;
+    } else {
+        // Add new criteria
+        window.eventCriteria.push(criteriaData);
+    }
+    window.eventCriteria = [...window.eventCriteria]; // Trigger reactivity if needed (though direct push/update should work)
+    renderCriteriaList();
+
+    // Close the modal and reset the form
+    bootstrap.Modal.getInstance(document.getElementById('criteriaModal')).hide();
+    form.reset();
+    document.getElementById('criteria_id').value = ''; // Clear hidden ID
+
+    // Reset button state (if applicable, though modal buttons might manage their own)
+    const saveButton = document.querySelector('#criteriaModal .btn-primary');
+    if (saveButton) {
+        saveButton.innerHTML = 'Save Criteria';
+        saveButton.disabled = false;
+    }
+}
+
+function saveVersion() {
+    const form = document.getElementById('versionForm');
+    const formData = new FormData(form);
+    const versionData = Object.fromEntries(formData.entries());
+
+    // Ensure version_id is present, generate if new
+    if (!versionData.version_id || versionData.version_id === 'new') {
+        versionData.version_id = crypto.randomUUID();
+    }
+
+    const existingIndex = window.eventVersions.findIndex(v => v.version_id === versionData.version_id);
+
+    if (existingIndex > -1) {
+        // Update existing version
+        window.eventVersions[existingIndex] = versionData;
+    } else {
+        // Add new version
+        window.eventVersions.push(versionData);
+    }
+    window.eventVersions = [...window.eventVersions]; // Trigger reactivity if needed
+    renderVersionList();
+
+    // Close the modal and reset the form
+    bootstrap.Modal.getInstance(document.getElementById('versionModal')).hide();
+    form.reset();
+    document.getElementById('version_id').value = ''; // Clear hidden ID
+
+    // Reset button state (if applicable, though modal buttons might manage their own)
+    const saveButton = document.querySelector('#versionModal .btn-primary');
+    if (saveButton) {
+        saveButton.innerHTML = 'Save Version';
+        saveButton.disabled = false;
+    }
+}
+
+function editCriteria(criteriaId) {
+    const criteria = window.eventCriteria.find(c => c.criteria_id === criteriaId);
+    if (criteria) {
+        currentEditingCriteriaId = criteriaId;
+        
+        // First populate the dropdowns
+        Promise.all([
+            fetch('/api/criteria_columns').then(response => response.json()),
+            fetch('/api/operators').then(response => response.json())
+        ]).then(([columns, operators]) => {
+            // Populate criteria columns dropdown
+            const criteriaColumnSelect = document.getElementById('criteriaColumn');
+            if (criteriaColumnSelect) {
+                // Add the current value first if it's not in the columns list
+                const options = ['<option value="">Select Column</option>'];
+                if (criteria.criteriacolumn && !columns.includes(criteria.criteriacolumn)) {
+                    options.push(`<option value="${criteria.criteriacolumn}">${criteria.criteriacolumn}</option>`);
+                }
+                // Add all other columns
+                options.push(...columns.map(col => `<option value="${col}">${col}</option>`));
+                criteriaColumnSelect.innerHTML = options.join('');
+                // Set the selected value
+                criteriaColumnSelect.value = criteria.criteriacolumn;
+            }
+
+            // Populate operators dropdown
+            const criteriaOperatorSelect = document.getElementById('criteriaOperator');
+            if (criteriaOperatorSelect) {
+                // Add the current value first if it's not in the operators list
+                const options = ['<option value="">Select Operator</option>'];
+                if (criteria.operator && !operators.includes(criteria.operator)) {
+                    options.push(`<option value="${criteria.operator}">${criteria.operator}</option>`);
+                }
+                // Add all other operators
+                options.push(...operators.map(op => `<option value="${op}">${op}</option>`));
+                criteriaOperatorSelect.innerHTML = options.join('');
+                // Set the selected value
+                criteriaOperatorSelect.value = criteria.operator;
+            }
+
+            // Set other form values
+            document.getElementById('criteria_id').value = criteria.criteria_id;
+            document.getElementById('criteriaType').value = criteria.criteriatype;
+            document.getElementById('criteriaDataType').value = criteria.data_type;
+            document.getElementById('criteriaStart').value = criteria.start;
+            document.getElementById('criteriaEnd').value = criteria.end;
+            document.getElementById('criteriaComments').value = criteria.comments;
+            
+            // Show the modal after all values are set
+            const criteriaModal = new bootstrap.Modal(document.getElementById('criteriaModal'));
+            criteriaModal.show();
+        }).catch(error => {
+            console.error('Error loading dropdown data:', error);
+        });
+    } else {
+        console.error('Criteria not found for editing:', criteriaId);
+    }
+}
+
+function editVersion(versionId) {
+    // Open a new window/tab for editing the version
+    const url = `/edit_version?version_id=${versionId}`;
+    window.open(url, '_blank', 'width=800,height=600');
+}
+
+function deleteCriteria(criteriaId) {
+    if (confirm('Are you sure you want to delete this criteria?')) {
+        window.eventCriteria = window.eventCriteria.filter(c => c.criteria_id !== criteriaId);
+        renderCriteriaList();
+        // No AJAX call here, deletion will happen on saveChanges()
+    }
+}
+
+function deleteVersion(versionId) {
+    if (confirm('Are you sure you want to delete this version?')) {
+        window.eventVersions = window.eventVersions.filter(v => v.version_id !== versionId);
+        renderVersionList();
+        // No AJAX call here, deletion will happen on saveChanges()
+    }
+}
+
+function addCriteria() {
+    // Reset modal form for new criteria
+    document.getElementById('criteriaForm').reset();
+    document.getElementById('criteria_id').value = ''; // Ensure hidden ID is empty for new criteria
+    const eventName = document.getElementById('new_event_name').value;
+    if (!eventName) {
+        alert('Please enter a new event name first');
+        return;
+    }
+    // window.open(`/edit_criteria/new?event_name=${encodeURIComponent(eventName)}`, 'Add Criteria', 'width=800,height=600'); // This is no longer needed
+    const criteriaModal = new bootstrap.Modal(document.getElementById('criteriaModal'));
+    criteriaModal.show();
+}
+
+function addVersion() {
+    // Reset modal form for new version
+    document.getElementById('versionForm').reset();
+    document.getElementById('version_id').value = ''; // Ensure hidden ID is empty for new version
+    const eventName = document.getElementById('new_event_name').value;
+    if (!eventName) {
+        alert('Please enter a new event name first');
+        return;
+    }
+    // window.open(`/edit_version?version_id=new&event_name=${encodeURIComponent(eventName)}`, 'Add Version', 'width=800,height=600'); // This is no longer needed
+    const versionModal = new bootstrap.Modal(document.getElementById('versionModal'));
+    versionModal.show();
+}
+
+function showExportModal() {
+    const exportModal = new bootstrap.Modal(document.getElementById('exportModal'));
+    exportModal.show();
+}
+
+function exportEvent() {
+    const eventName = document.getElementById('exportEventName').value;
+    const includeCriteria = document.getElementById('includeCriteria').checked;
+    const includeVersions = document.getElementById('includeVersions').checked;
+    
+    // Show loading state
+    const exportButton = document.querySelector('#exportModal .btn-primary');
+    const originalText = exportButton.innerHTML;
+    exportButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+    exportButton.disabled = true;
+    
+    // Make the export request
+    fetch(`/export_event_to_excel/${eventName}?include_criteria=${includeCriteria}&include_versions=${includeVersions}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Export failed');
+            }
+            return response.blob();
+        })
+        .then(blob => {
+            // Create download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Event_${eventName}_${new Date().toISOString().slice(0,19).replace(/[:]/g, '')}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            a.remove();
+            
+            // Close modal and reset button
+            bootstrap.Modal.getInstance(document.getElementById('exportModal')).hide();
+            exportButton.innerHTML = originalText;
+            exportButton.disabled = false;
+        })
+        .catch(error => {
+            console.error('Export error:', error);
+            alert('Failed to export event: ' + error.message);
+            exportButton.innerHTML = originalText;
+            exportButton.disabled = false;
+        });
+}
+
+function exportClonedEvent() {
+    const eventName = document.getElementById('cloneExportEventName').value;
+    const includeCriteria = document.getElementById('cloneIncludeCriteria').checked;
+    const includeVersions = document.getElementById('cloneIncludeVersions').checked;
+    
+    // Show loading state
+    const exportButton = document.querySelector('#successModal .btn-primary');
+    const originalText = exportButton.innerHTML;
+    exportButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+    exportButton.disabled = true;
+    
+    // Make the export request
+    fetch(`/export_event_to_excel/${eventName}?include_criteria=${includeCriteria}&include_versions=${includeVersions}`)
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Export failed');
+            }
+            return response.blob();
+        })
+        .then(blob => {
+            // Create download link
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Event_${eventName}_${new Date().toISOString().slice(0,19).replace(/[:]/g, '')}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            a.remove();
+            
+            // Close modal and reset button
+            bootstrap.Modal.getInstance(document.getElementById('successModal')).hide();
+            exportButton.innerHTML = originalText;
+            exportButton.disabled = false;
+            
+            // Redirect to the events list
+            window.location.href = '/';
+        })
+        .catch(error => {
+            console.error('Export error:', error);
+            alert('Failed to export event: ' + error.message);
+            exportButton.innerHTML = originalText;
+            exportButton.disabled = false;
+        });
+}
+
+function createCriteriaElement(criteria, index) {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-criteria-id', criteria.criteria_id);
+    
+    tr.innerHTML = `
+        <td>${index + 1}</td>
+        <td>${criteria.criteriatype || ''}</td>
+        <td>${criteria.criteriacolumn || ''}</td>
+        <td>${criteria.data_type || ''}</td>
+        <td>${criteria.operator || ''}</td>
+        <td>${(criteria.start || '').toUpperCase()}${(criteria.end && criteria.end.toLowerCase() !== 'none' && criteria.end !== null) ? ' - ' + criteria.end.toUpperCase() : ''}</td>
+        <td>${criteria.comments || ''}</td>
+        <td>
+            <div class="btn-group">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="editCriteria('${criteria.criteria_id}')">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteCriteria('${criteria.criteria_id}')">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </td>
+    `;
+    
+    return tr;
+}
+
+function createVersionElement(version, index) {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-version-id', version.version_id);
+    
+    tr.innerHTML = `
+        <td>${index + 1}</td>
+        <td>${version.reportmethod || ''}</td>
+        <td>${version.tablename || ''}</td>
+        <td>${version.tags || ''}</td>
+        <td>${version.criteriacolumn || ''}</td>
+        <td>${version.data_type || ''}</td>
+        <td>${version.operator || ''}</td>
+        <td>${(version.start || '').toUpperCase()}${(version.end && version.end.toLowerCase() !== 'none' && version.end !== null) ? ' - ' + version.end.toUpperCase() : ''}</td>
+        <td>${version.campaign_id || ''}</td>
+        <td>${version.comments || ''}</td>
+        <td>
+            <div class="btn-group">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="editVersion('${version.version_id}')">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteVersion('${version.version_id}')">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+        </td>
+    `;
+    
+    return tr;
+}
+
+function updateVersionFromPopup(versionData) {
+    if (!versionData || !versionData.version_id) {
+        console.error("Invalid version data received from popup.");
+        return;
+    }
+    const index = window.eventVersions.findIndex(v => v.version_id === versionData.version_id);
+    if (index !== -1) {
+        window.eventVersions[index] = versionData;
+    } else {
+        window.eventVersions.push(versionData);
+    }
+    // Re-render the list with the updated data
+    renderVersionList();
+}
+</script>
+{% endblock %} 

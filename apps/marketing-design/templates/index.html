@@ -1,0 +1,445 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <ul class="nav nav-tabs" id="myTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="event-tab" data-bs-toggle="tab" data-bs-target="#event" type="button" role="tab" aria-controls="event" aria-selected="true">Event</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="report-tab" data-bs-toggle="tab" data-bs-target="#report" type="button" role="tab" aria-controls="report" aria-selected="false">Report</button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="myTabContent">
+        <!-- Event Tab Pane -->
+        <div class="tab-pane fade show active" id="event" role="tabpanel" aria-labelledby="event-tab">
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h4>Select Event</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <select class="form-select" id="eventSelect">
+                                <option value="">Select an event...</option>
+                                {% for event in events %}
+                                <option value="{{ event.event_name }}">{{ event.event_name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="btn-group" role="group">
+                                <a href="#" class="btn btn-primary" id="cloneButton" disabled>
+                                    <i class="fas fa-copy"></i> Clone Event
+                                </a>
+                                <a href="#" class="btn btn-success" id="exportButton" disabled>
+                                    <i class="fas fa-file-excel"></i> Export Event
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="eventDisplay" class="mt-4" style="display: none;">
+                <!-- Event Details, Criteria, and Versions will be populated here by script -->
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0">Event Details</h5></div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6"><p><strong>Event Name:</strong> <span id="eventName"></span></p></div>
+                            <div class="col-md-6"><p><strong>Category:</strong> <span id="eventCategory"></span></p></div>
+                            <div class="col-md-6"><p><strong>Email Date:</strong> <span id="eventEmailDate"></span></p></div>
+                            <div class="col-md-6"><p><strong>Start Date:</strong> <span id="eventStartDate"></span></p></div>
+                            <div class="col-md-6"><p><strong>End Date:</strong> <span id="eventEndDate"></span></p></div>
+                            <div class="col-md-6"><p><strong>Owner:</strong> <span id="eventOwner"></span></p></div>
+                            <div class="col-md-6"><p><strong>Status:</strong> <span id="eventStatus"></span></p></div>
+                            <div class="col-md-12"><p><strong>Comments:</strong> <span id="eventComments"></span></p></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0">Criteria</h5></div>
+                    <div class="card-body">
+                        <table class="table table-sm table-bordered">
+                            <thead><tr><th>Type</th><th>Column</th><th>Data Type</th><th>Operator</th><th>Value</th><th>Comments</th></tr></thead>
+                            <tbody id="criteriaDetails"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="card mb-4">
+                    <div class="card-header"><h5 class="mb-0">Versions</h5></div>
+                    <div class="card-body">
+                        <table class="table table-sm table-bordered">
+                            <thead><tr><th>Report Method</th><th>Table Name</th><th>Tags</th><th>Column</th><th>Data Type</th><th>Operator</th><th>Value</th><th>Campaign ID</th><th>Comments</th></tr></thead>
+                            <tbody id="versionDetails"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Report Tab Pane -->
+        <div class="tab-pane fade" id="report" role="tabpanel" aria-labelledby="report-tab">
+            <div id="reportSelectionContainer">
+                <div class="card mt-3">
+                    <div class="card-header"><h4>Select Report Method</h4></div>
+                    <div class="card-body"><div class="row">
+                        <div class="col-md-10">
+                            <select class="form-select" id="reportMethodSelect"><option value="">Select a report method...</option></select>
+                        </div>
+                        <div class="col-md-2">
+                            <button class="btn btn-primary" id="cloneReportBtn" disabled>Clone</button>
+                        </div>
+                    </div></div>
+                </div>
+            </div>
+
+            <div id="reportDisplay" class="mt-4" style="display: none;">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 id="reportDisplayName">Report Columns</h5>
+                        <div id="editModeControls" style="display: none;">
+                            <button class="btn btn-danger" id="cancelEditBtn">Cancel</button>
+                            <button class="btn btn-success" id="saveChangesBtn">Save Changes</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-bordered table-striped">
+                                <thead><tr><th>Display Name</th><th>Member Column</th><th id="actionsHeader" style="display:none;">Actions</th></tr></thead>
+                                <tbody id="reportTableBody"></tbody>
+                            </table>
+                        </div>
+                         <button id="addColumnBtn" class="btn btn-secondary btn-sm mt-2" style="display: none;">Add Column</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Clone Report Modal -->
+<div class="modal fade" id="cloneReportModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title">Clone Report Method</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+        <label for="newReportMethodName" class="form-label">New Report Method Name</label>
+        <input type="text" class="form-control" id="newReportMethodName" placeholder="Enter new name">
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="startEditingCloneBtn">Start Editing</button></div>
+</div></div></div>
+
+<!-- Report Column Modal -->
+<div class="modal fade" id="reportColumnModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="reportColumnModalLabel">Add Report Column</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+        <input type="hidden" id="original_membercolumn_hidden" value="">
+        <div class="mb-3">
+            <label for="reportcolumnDisplayName" class="form-label">Display Name</label>
+            <input type="text" id="reportcolumnDisplayName" class="form-control">
+        </div>
+        <div class="mb-3">
+            <label for="baseColumnSelect" class="form-label">Base Column</label>
+            <select id="baseColumnSelect" class="form-select"></select>
+        </div>
+        <div class="mb-3">
+            <label for="membercolumnDisplay" class="form-label">Member Column (from metadata)</label>
+            <input type="text" id="membercolumnDisplay" class="form-control" disabled readonly>
+        </div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-primary" id="saveReportColumnBtn">Save</button></div>
+</div></div></div>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // #region Event Tab Logic
+    const eventSelect = document.getElementById('eventSelect');
+    eventSelect.addEventListener('change', function() {
+        const eventName = this.value;
+        const cloneButton = document.getElementById('cloneButton');
+        const exportButton = document.getElementById('exportButton');
+        const eventDisplay = document.getElementById('eventDisplay');
+        if (eventName) {
+            cloneButton.removeAttribute('disabled');
+            exportButton.removeAttribute('disabled');
+            cloneButton.href = `/clone_event/${eventName}`;
+            exportButton.href = `/export_event_to_excel/${eventName}`;
+            fetch(`/get_event_details/${eventName}`).then(response => response.json()).then(data => {
+                if (data.success) {
+                    const event = data.event;
+                    document.getElementById('eventName').textContent = event.event_name;
+                    document.getElementById('eventCategory').textContent = event.event_category;
+                    document.getElementById('eventEmailDate').textContent = event.email_date;
+                    document.getElementById('eventStartDate').textContent = event.event_startdate;
+                    document.getElementById('eventEndDate').textContent = event.event_enddate;
+                    document.getElementById('eventOwner').textContent = event.owner;
+                    document.getElementById('eventStatus').textContent = event.event_status;
+                    document.getElementById('eventComments').textContent = event.comments;
+                    const criteriaDetails = document.getElementById('criteriaDetails');
+                    criteriaDetails.innerHTML = '';
+                    event.criteria.forEach(c => { criteriaDetails.innerHTML += `<tr><td>${c.criteriatype||''}</td><td>${c.criteriacolumn||''}</td><td>${c.data_type||''}</td><td>${c.operator||''}</td><td>${(c.start||'')+(c.end?' - '+c.end:'')}</td><td>${c.comments||''}</td></tr>`; });
+                    const versionDetails = document.getElementById('versionDetails');
+                    versionDetails.innerHTML = '';
+                    event.versions.forEach(v => { versionDetails.innerHTML += `<tr><td>${v.reportmethod||''}</td><td>${v.tablename||''}</td><td>${v.tags||''}</td><td>${v.criteriacolumn||''}</td><td>${v.data_type||''}</td><td>${v.operator||''}</td><td>${(v.start||'')+(v.end?' - '+v.end:'')}</td><td>${v.campaign_id||''}</td><td>${v.comments||''}</td></tr>`; });
+                    eventDisplay.style.display = 'block';
+                }
+            });
+        } else {
+            cloneButton.setAttribute('disabled', 'disabled');
+            exportButton.setAttribute('disabled', 'disabled');
+            eventDisplay.style.display = 'none';
+        }
+    });
+    // #endregion
+
+    // #region Report Tab Logic
+    const reportMethodSelect = document.getElementById('reportMethodSelect');
+    const cloneReportBtn = document.getElementById('cloneReportBtn');
+    const reportDisplay = document.getElementById('reportDisplay');
+    const reportTableBody = document.getElementById('reportTableBody');
+    const reportDisplayName = document.getElementById('reportDisplayName');
+    const reportSelectionContainer = document.getElementById('reportSelectionContainer');
+    
+    // Edit Mode Controls
+    const editModeControls = document.getElementById('editModeControls');
+    const cancelEditBtn = document.getElementById('cancelEditBtn');
+    const saveChangesBtn = document.getElementById('saveChangesBtn');
+    const actionsHeader = document.getElementById('actionsHeader');
+    const addColumnBtn = document.getElementById('addColumnBtn');
+
+    // Modals
+    const cloneReportModal = new bootstrap.Modal(document.getElementById('cloneReportModal'));
+    const reportColumnModal = new bootstrap.Modal(document.getElementById('reportColumnModal'));
+    const originalMemberColumnHidden = document.getElementById('original_membercolumn_hidden');
+    const reportcolumnDisplayName = document.getElementById('reportcolumnDisplayName');
+    const baseColumnSelect = document.getElementById('baseColumnSelect');
+    const membercolumnDisplay = document.getElementById('membercolumnDisplay');
+
+    let currentReportData = []; // Will be an array of {reportcolumn (alias), membercolumn} objects
+    let metadataColumns = []; // Will also be an array of {reportcolumn (base), membercolumn} objects
+    let inEditMode = false;
+    let newReportName = '';
+
+    function fetchAndDisplayReport(method) {
+        fetch(`/api/report/${method}`).then(res => res.json()).then(data => {
+            if (data.success) {
+                currentReportData = data.data; // [{reportcolumn: '...', membercolumn: '...'}, ...]
+                renderReportTable(currentReportData);
+                reportDisplayName.textContent = `Report Columns for: ${method}`;
+                reportDisplay.style.display = 'block';
+            } else {
+                alert('Error fetching report details: ' + data.message);
+            }
+        });
+    }
+
+    function renderReportTable(data) {
+        reportTableBody.innerHTML = '';
+        const colspan = inEditMode ? 3 : 2;
+        if (data.length === 0) {
+            reportTableBody.innerHTML = `<tr><td colspan="${colspan}">No columns defined for this report method.</td></tr>`;
+        }
+        data.forEach(item => {
+            const row = document.createElement('tr');
+            row.dataset.membercolumn = item.membercolumn; // Use membercolumn as the unique ID
+            row.innerHTML = `<td>${item.reportcolumn || ''}</td><td>${item.membercolumn || ''}</td>`;
+            if (inEditMode) {
+                row.innerHTML += `<td>
+                    <button class="btn btn-sm btn-outline-primary edit-report-col">Edit</button>
+                    <button class="btn btn-sm btn-outline-danger delete-report-col">Delete</button>
+                </td>`;
+            }
+            reportTableBody.appendChild(row);
+        });
+    }
+    
+    function enterEditMode(reportName, initialData) {
+        inEditMode = true;
+        newReportName = reportName;
+        currentReportData = JSON.parse(JSON.stringify(initialData)); // Deep copy
+        reportSelectionContainer.style.display = 'none';
+        editModeControls.style.display = 'block';
+        actionsHeader.style.display = 'table-cell';
+        addColumnBtn.style.display = 'block';
+        reportDisplay.style.display = 'block';
+        reportDisplayName.textContent = `Editing New Report: ${newReportName}`;
+        renderReportTable(currentReportData);
+    }
+
+    function exitEditMode() {
+        inEditMode = false;
+        newReportName = '';
+        currentReportData = [];
+        
+        reportSelectionContainer.style.display = 'block';
+        editModeControls.style.display = 'none';
+        actionsHeader.style.display = 'none';
+        addColumnBtn.style.display = 'none';
+        reportDisplay.style.display = 'none';
+        reportMethodSelect.value = '';
+    }
+
+    // Initial data load
+    Promise.all([
+        fetch('/api/reportmethods').then(res => res.json()),
+        fetch('/api/metadata/report_columns').then(res => res.json())
+    ]).then(([methods, columns]) => {
+        methods.forEach(method => {
+            reportMethodSelect.innerHTML += `<option value="${method}">${method}</option>`;
+        });
+        metadataColumns = columns;
+        baseColumnSelect.innerHTML = ''; // Clear previous options
+        columns.forEach(col => { baseColumnSelect.innerHTML += `<option value="${col.reportcolumn}">${col.reportcolumn}</option>`; });
+        if (columns.length > 0) { baseColumnSelect.dispatchEvent(new Event('change')); }
+    });
+
+    reportMethodSelect.addEventListener('change', function() {
+        const selectedMethod = this.value;
+        cloneReportBtn.disabled = !selectedMethod;
+        if (selectedMethod) {
+            fetchAndDisplayReport(selectedMethod);
+        } else {
+            reportDisplay.style.display = 'none';
+        }
+    });
+
+    // Clone button starts the process
+    cloneReportBtn.addEventListener('click', () => {
+        document.getElementById('newReportMethodName').value = '';
+        cloneReportModal.show();
+    });
+    
+    document.getElementById('startEditingCloneBtn').addEventListener('click', () => {
+        const newName = document.getElementById('newReportMethodName').value.trim();
+        if (!newName) {
+            alert('Please provide a new report method name.');
+            return;
+        }
+
+        fetch(`/api/report_method/exists/${newName}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data.exists) {
+                    alert('This report method name already exists. Please choose another name.');
+                } else if (data.success === false) {
+                     alert('Error verifying report name: ' + (data.message || 'Unknown error'));
+                } else {
+                    cloneReportModal.hide();
+                    enterEditMode(newName, currentReportData);
+                }
+            })
+            .catch(error => {
+                console.error('Error verifying report name:', error);
+                alert('An error occurred while checking the report name.');
+            });
+    });
+
+    // Edit Mode buttons
+    cancelEditBtn.addEventListener('click', exitEditMode);
+
+    saveChangesBtn.addEventListener('click', () => {
+        fetch('/api/report_method', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ reportmethod: newReportName, columns: currentReportData })
+        }).then(res => res.json()).then(data => {
+            if (data.success) {
+                alert('Report saved successfully!');
+                if (!Array.from(reportMethodSelect.options).some(opt => opt.value === newReportName)) {
+                    const newOption = document.createElement('option');
+                    newOption.value = newReportName;
+                    newOption.textContent = newReportName;
+                    reportMethodSelect.appendChild(newOption);
+                }
+                reportMethodSelect.value = newReportName;
+                exitEditMode();
+                fetchAndDisplayReport(newReportName);
+            } else {
+                alert('Error saving report: ' + data.message);
+            }
+        });
+    });
+    
+    addColumnBtn.addEventListener('click', () => {
+        document.getElementById('reportColumnModalLabel').textContent = 'Add Report Column';
+        originalMemberColumnHidden.value = ''; // This signifies we are adding, not editing
+        baseColumnSelect.value = metadataColumns[0]?.reportcolumn || ''; // Default to first option
+        baseColumnSelect.dispatchEvent(new Event('change')); // This will auto-fill display and member columns
+        reportColumnModal.show();
+    });
+
+    // Handle Edit/Delete clicks on the table body
+    reportTableBody.addEventListener('click', (e) => {
+        if (!inEditMode) return;
+
+        const target = e.target;
+        if (target.matches('.edit-report-col, .delete-report-col')) {
+            const rowMemberColumn = target.closest('tr').dataset.membercolumn;
+            const rowData = currentReportData.find(c => c.membercolumn === rowMemberColumn);
+
+            if (target.classList.contains('edit-report-col')) {
+                document.getElementById('reportColumnModalLabel').textContent = 'Edit Report Column';
+                originalMemberColumnHidden.value = rowMemberColumn; // ID of row to edit
+
+                // Find the original metadata column that this row is based on
+                const baseMeta = metadataColumns.find(m => m.membercolumn === rowMemberColumn);
+                baseColumnSelect.value = baseMeta ? baseMeta.reportcolumn : '';
+                
+                membercolumnDisplay.value = rowMemberColumn;
+                reportcolumnDisplayName.value = rowData.reportcolumn; // The custom alias
+
+                reportColumnModal.show();
+            } else { // Delete
+                if (confirm(`Remove column '${rowData.reportcolumn}' from this new report?`)) {
+                    currentReportData = currentReportData.filter(c => c.membercolumn !== rowMemberColumn);
+                    renderReportTable(currentReportData);
+                }
+            }
+        }
+    });
+
+    // Save button inside the column Add/Edit modal
+    document.getElementById('saveReportColumnBtn').addEventListener('click', () => {
+        const displayName = reportcolumnDisplayName.value.trim();
+        const memberCol = membercolumnDisplay.value;
+        const originalMemberCol = originalMemberColumnHidden.value;
+        
+        if (!displayName) { alert('Display Name cannot be empty.'); return; }
+        if (!memberCol) { alert('No valid Base Column selected.'); return; }
+
+        // Check for duplicate membercolumn when adding a new item
+        if (!originalMemberCol && currentReportData.some(c => c.membercolumn === memberCol)) {
+            alert('This base column has already been added.'); return;
+        }
+
+        const newColData = { reportcolumn: displayName, membercolumn: memberCol };
+
+        if (originalMemberCol) { // Editing existing item
+            const index = currentReportData.findIndex(c => c.membercolumn === originalMemberCol);
+            if (index > -1) { currentReportData[index] = newColData; }
+        } else { // Adding new item
+            currentReportData.push(newColData);
+        }
+        renderReportTable(currentReportData);
+        reportColumnModal.hide();
+        reportcolumnDisplayName.value = ''; // Reset for next time
+    });
+
+    baseColumnSelect.addEventListener('change', function() {
+        const selectedBaseColumn = this.value;
+        const metadata = metadataColumns.find(c => c.reportcolumn === selectedBaseColumn);
+        if (metadata) {
+            membercolumnDisplay.value = metadata.membercolumn;
+            // Only auto-fill display name if it's empty (i.e., when adding a new column)
+            if (reportcolumnDisplayName.value.trim() === '' || originalMemberColumnHidden.value === '') {
+                 reportcolumnDisplayName.value = metadata.reportcolumn;
+            }
+        }
+    });
+
+    // #endregion
+});
+</script>
+{% endblock %} 

@@ -1,0 +1,182 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Marketing Data Automation Design System - Inspired by ngssuper.com.au
+Clean, professional design with teal/green branding and card-based layouts
+All colors MUST be HSL.
+*/
+
+@layer base {
+  :root {
+    /* Clean white backgrounds */
+    --background: 0 0% 100%;
+    --foreground: 210 20% 15%;
+
+    /* Card system with subtle shadows */
+    --card: 0 0% 100%;
+    --card-foreground: 210 20% 15%;
+
+    /* Popover styling */
+    --popover: 0 0% 100%;
+    --popover-foreground: 210 20% 15%;
+
+    /* Professional teal/green primary branding */
+    --primary: 175 85% 35%;
+    --primary-foreground: 0 0% 100%;
+    --primary-light: 175 60% 45%;
+    --primary-dark: 175 90% 25%;
+
+    /* Soft secondary colors */
+    --secondary: 210 20% 96%;
+    --secondary-foreground: 210 20% 15%;
+
+    /* Muted backgrounds for subtle sections */
+    --muted: 210 20% 98%;
+    --muted-foreground: 210 10% 55%;
+
+    /* Accent highlighting */
+    --accent: 210 20% 96%;
+    --accent-foreground: 210 20% 15%;
+
+    /* Status colors */
+    --destructive: 0 75% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 120 60% 40%;
+    --success-foreground: 0 0% 100%;
+    --warning: 40 90% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    /* Interface elements */
+    --border: 210 20% 90%;
+    --input: 210 20% 96%;
+    --ring: 175 85% 35%;
+
+    /* Design system values */
+    --radius: 0.75rem;
+
+    /* Custom gradients for hero sections */
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary-dark)), hsl(var(--primary)));
+    --gradient-accent: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-light)));
+
+    /* Shadows for card elevation */
+    --shadow-card: 0 2px 8px -2px hsl(210 20% 15% / 0.08);
+    --shadow-card-hover: 0 4px 16px -4px hsl(210 20% 15% / 0.12);
+
+    /* Professional spacing */
+    --spacing-section: 4rem;
+    --spacing-component: 2rem;
+
+    --sidebar-background: 0 0% 98%;
+
+    --sidebar-foreground: 240 5.3% 26.1%;
+
+    --sidebar-primary: 240 5.9% 10%;
+
+    --sidebar-primary-foreground: 0 0% 98%;
+
+    --sidebar-accent: 240 4.8% 95.9%;
+
+    --sidebar-accent-foreground: 240 5.9% 10%;
+
+    --sidebar-border: 220 13% 91%;
+
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+
+  .dark {
+    --background: 210 20% 8%;
+    --foreground: 210 20% 95%;
+
+    --card: 210 20% 10%;
+    --card-foreground: 210 20% 95%;
+
+    --popover: 210 20% 10%;
+    --popover-foreground: 210 20% 95%;
+
+    --primary: 175 70% 45%;
+    --primary-foreground: 0 0% 100%;
+    --primary-light: 175 50% 55%;
+    --primary-dark: 175 80% 35%;
+
+    --secondary: 210 20% 15%;
+    --secondary-foreground: 210 20% 90%;
+
+    --muted: 210 20% 12%;
+    --muted-foreground: 210 10% 65%;
+
+    --accent: 210 20% 15%;
+    --accent-foreground: 210 20% 90%;
+
+    --destructive: 0 70% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 120 50% 50%;
+    --success-foreground: 0 0% 100%;
+    --warning: 40 85% 55%;
+    --warning-foreground: 0 0% 100%;
+
+    --border: 210 20% 20%;
+    --input: 210 20% 15%;
+    --ring: 175 70% 45%;
+
+    --gradient-primary: linear-gradient(135deg, hsl(var(--primary-dark)), hsl(var(--primary)));
+    --gradient-accent: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary-light)));
+
+    --shadow-card: 0 2px 8px -2px hsl(0 0% 0% / 0.3);
+    --shadow-card-hover: 0 4px 16px -4px hsl(0 0% 0% / 0.4);
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* Professional card styling */
+  .card-elevated {
+    box-shadow: var(--shadow-card);
+    transition: box-shadow 0.2s ease;
+  }
+
+  .card-elevated:hover {
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  /* Gradient backgrounds */
+  .bg-gradient-primary {
+    background: var(--gradient-primary);
+  }
+
+  .bg-gradient-accent {
+    background: var(--gradient-accent);
+  }
+
+  /* Status indicators */
+  .status-draft {
+    @apply bg-muted text-muted-foreground;
+  }
+
+  .status-approved {
+    @apply bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400;
+  }
+
+  .status-uploaded {
+    @apply bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400;
+  }
+
+  .status-error {
+    @apply bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400;
+  }
+}

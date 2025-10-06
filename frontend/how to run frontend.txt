@@ -1,0 +1,3 @@
+cd frontend
+pnpm install   # or npm/yarn
+pnpm dev

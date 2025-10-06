@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2>{% if criteria.criteria_id != 'new' %}Edit{% else %}Add{% endif %} Criteria</h2>
+    <form id="editCriteriaForm">
+        <input type="hidden" id="criteria_id" name="criteria_id" value="{{ criteria.criteria_id }}">
+        <input type="hidden" id="event_name" name="event_name" value="{{ criteria.event_name }}">
+        
+        <div class="form-group">
+            <label for="criteriatype">Criteria Type</label>
+            <select class="form-control" id="criteriatype" name="criteriatype" required>
+                <option value="">Select a type</option>
+                <option value="Exclusion" {% if criteria.criteriatype == 'Exclusion' %}selected{% endif %}>Exclusion</option>
+                <option value="Standard" {% if criteria.criteriatype == 'Standard' %}selected{% endif %}>Standard</option>
+                <option value="Option" {% if criteria.criteriatype == 'Option' %}selected{% endif %}>Option</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="criteriacolumn">Criteria Column</label>
+            <select class="form-control" id="criteriacolumn" name="criteriacolumn" required>
+                <option value="">Select a column</option>
+                {% if criteria.criteriacolumn %}
+                <option value="{{ criteria.criteriacolumn }}" selected>{{ criteria.criteriacolumn }}</option>
+                {% endif %}
+                {% for column in criteria_columns %}
+                    {% if column != criteria.criteriacolumn %}
+                    <option value="{{ column }}">{{ column }}</option>
+                    {% endif %}
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="data_type">Data Type</label>
+            <select class="form-control" id="data_type" name="data_type" required>
+                <option value="">Select a data type</option>
+                {% for data_type in allowed_data_types %}
+                <option value="{{ data_type }}" {% if data_type == criteria.data_type %}selected{% endif %}>{{ data_type }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="operator">Operator</label>
+            <select class="form-control" id="operator" name="operator" required>
+                <option value="">Select an operator</option>
+                {% for op in operators %}
+                <option value="{{ op }}" {% if criteria.operator == op %}selected{% endif %}>{{ op }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="start">Start Value</label>
+            <input type="text" class="form-control" id="start" name="start" value="{{ criteria.start }}">
+        </div>
+
+        <div class="form-group">
+            <label for="end">End Value</label>
+            <input type="text" class="form-control" id="end" name="end" value="{{ criteria.end }}">
+        </div>
+
+        <div class="form-group">
+            <label for="comments">Comments</label>
+            <textarea class="form-control" id="comments" name="comments" rows="3">{{ criteria.comments }}</textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <button type="button" class="btn btn-secondary" onclick="window.close()">Cancel</button>
+    </form>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const criteriacolumnSelect = document.getElementById('criteriacolumn');
+    const dataTypeSelect = document.getElementById('data_type');
+    const operatorSelect = document.getElementById('operator');
+    let originalColumn = criteriacolumnSelect.value;
+
+    // Update data type when criteriacolumn changes
+    criteriacolumnSelect.addEventListener('change', function() {
+        const selectedColumn = this.value;
+        if (selectedColumn && selectedColumn !== originalColumn) {
+            fetch(`/api/column_metadata/${selectedColumn}`)
+                .then(response => response.json())
+                .then(data => {
+                    // Only set the data type if it's in our allowed list
+                    if (data.data_type && ['varchar', 'varchar_in', 'int', 'decimal(18,2)'].includes(data.data_type)) {
+                        dataTypeSelect.value = data.data_type;
+                    }
+                    if (data.default_operator) {
+                        operatorSelect.value = data.default_operator;
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+    });
+
+    // Form submission
+    document.getElementById('editCriteriaForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData.entries());
+        
+        // Get the new event name from the parent window if available
+        if (window.opener && !window.opener.closed) {
+            const newEventNameInput = window.opener.document.getElementById('new_event_name');
+            if (newEventNameInput && newEventNameInput.value) {
+                data.event_name = newEventNameInput.value;
+            }
+        }
+        
+        console.log('Submitting criteria data:', data);  // Debug log
+        
+        fetch('/update_criteria', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Add or update the criteria in the parent window
+                if (window.opener && !window.opener.closed) {
+                    const criteriaList = window.opener.document.getElementById('criteriaList');
+                    const existingCriteria = criteriaList.querySelector(`[data-criteria-id="${data.criteria.criteria_id}"]`);
+                    
+                    if (existingCriteria) {
+                        // Update existing criteria
+                        existingCriteria.innerHTML = createCriteriaHTML(data.criteria);
+                    } else {
+                        // Add new criteria
+                        const newCriteria = document.createElement('div');
+                        newCriteria.className = 'criteria-item mb-3 p-3 border rounded';
+                        newCriteria.setAttribute('data-criteria-id', data.criteria.criteria_id);
+                        newCriteria.innerHTML = createCriteriaHTML(data.criteria);
+                        criteriaList.appendChild(newCriteria);
+                    }
+                }
+                window.close();
+            } else {
+                alert('Error updating criteria: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error updating criteria');
+        });
+    });
+
+    function createCriteriaHTML(criteria) {
+        return `
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <strong>Type:</strong> ${criteria.criteriatype}<br>
+                    <strong>Column:</strong> ${criteria.criteriacolumn}<br>
+                    <strong>Data Type:</strong> ${criteria.data_type}<br>
+                    <strong>Operator:</strong> ${criteria.operator}<br>
+                    <strong>Start:</strong> ${criteria.start}<br>
+                    <strong>End:</strong> ${criteria.end}<br>
+                    <strong>Comments:</strong> ${criteria.comments}
+                </div>
+                <div>
+                    <button type="button" class="btn btn-sm btn-info" onclick="editCriteria('${criteria.criteria_id}')">Edit</button>
+                    <button type="button" class="btn btn-sm btn-danger" onclick="deleteCriteria('${criteria.criteria_id}')">Delete</button>
+                </div>
+            </div>
+        `;
+    }
+});
+</script>
+{% endblock %} 

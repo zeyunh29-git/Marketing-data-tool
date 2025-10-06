@@ -1,0 +1,19 @@
+-- Create the marketing_event_run table
+CREATE TABLE [MKT].[marketing_event_run](
+    [run_id] [nvarchar](36) NOT NULL PRIMARY KEY,
+    [event_name] [nvarchar](255) NOT NULL,
+    [status] [nvarchar](20) NOT NULL,  -- Running, Succeeded, Failed
+    [started_at] [datetime] NOT NULL,
+    [finished_at] [datetime] NULL,
+    [kind] [nvarchar](50) NOT NULL,    -- invite, reminder, reminder_simple
+    [artifact_path] [nvarchar](500) NULL
+) ON [PRIMARY]
+GO
+
+-- Add indexes for better performance
+CREATE INDEX [IX_marketing_event_run_event_name] ON [MKT].[marketing_event_run] ([event_name])
+GO
+CREATE INDEX [IX_marketing_event_run_status] ON [MKT].[marketing_event_run] ([status])
+GO
+CREATE INDEX [IX_marketing_event_run_started_at] ON [MKT].[marketing_event_run] ([started_at])
+GO
